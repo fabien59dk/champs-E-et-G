@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Laboratoire des champs</title>
+<meta name="claude:search" content="Simulateur de physique interactif pour le lycée : champ gravitationnel et champ électrostatique. On place des masses ou des charges, on observe les vecteurs champ, forces et vitesses, les lignes de champ, et on mesure avec un capteur en forme de viseur. Ressemble à un laboratoire virtuel de physique.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fb;--pan:#fff;--ink:#1e2433;--mut:#5b6478;--line:#d9deea;--acc:#4f46e5;--cv:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151d;--pan:#1b2030;--ink:#e8ebf5;--mut:#9aa3b8;--line:#2e3550;--acc:#818cf8;--cv:#0f1320}}
+:root[data-theme="dark"]{--bg:#12151d;--pan:#1b2030;--ink:#e8ebf5;--mut:#9aa3b8;--line:#2e3550;--acc:#818cf8;--cv:#0f1320}
+html,body{height:100%;margin:0}body{font:14px system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+header{display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--pan);border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:17px;margin:0 8px 0 0}
+main{flex:1;display:flex;min-height:0}#wrap{flex:1;min-width:0;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;background:var(--cv)}
+aside{width:270px;background:var(--pan);border-left:1px solid var(--line);padding:10px 12px;overflow-y:auto}
+aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:12px 0 6px}aside h2:first-child{margin-top:0}
+button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}button.run{background:#16a34a;color:#fff;border-color:#16a34a}button.stop{background:#f59e0b;color:#1e2433;border-color:#f59e0b}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}label{display:flex;align-items:center;gap:6px;margin:4px 0}input[type=range]{width:100%}
+.sw{width:22px;height:4px;border-radius:2px;display:inline-block}.mono{font-variant-numeric:tabular-nums;line-height:1.55}.note{color:var(--mut);font-size:12px}.v{position:relative;display:inline-block}.v::after{content:"→";position:absolute;left:0;right:0;top:-.85em;font-size:.75em;text-align:center}sub{font-size:.75em}
+#sel{border:1px solid var(--line);border-radius:8px;padding:8px;display:none}
+#tsl{flex-shrink:0;display:flex;gap:12px;align-items:center;padding:6px 14px;background:var(--pan);border-top:1px solid var(--line);flex-wrap:wrap}#tsl input{flex:1;min-width:140px;width:auto}#spl{min-width:11em}
+#tip{position:absolute;display:none;pointer-events:none;z-index:5;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap}
+@media(max-width:700px){main{flex-direction:column}aside{width:auto;max-height:42%;border-left:0;border-top:1px solid var(--line)}}
+</style></head><body>
+<header><h1>Laboratoire des champs</h1>
+<div class="seg"><button id="bg" class="on">Gravitation</button><button id="be">Électrostatique</button></div>
+<label>Situation : <select id="pre"></select></label></header>
+<main><div id="wrap"><canvas id="c"></canvas><div id="tip" class="mono"></div></div>
+<aside>
+<h2>Ajouter / déplacer</h2>
+<div class="row"><button id="tp" class="on"></button><button id="tn">＋ Charge −</button></div>
+<label id="ls"><input type="checkbox" id="snap"> Aimanter charges et capteur sur la grille (1 cm)</label>
+<div id="sel"><b id="selt"></b><input type="range" id="val"><span id="vl"></span>
+<label><input type="checkbox" id="fix"> Corps fixe</label><button id="del">Supprimer</button> <button id="des">Fermer</button></div>
+<h2>Simulation</h2>
+<div class="row"><button id="play">▶ Démarrer</button><button id="rst">↺ Réinitialiser</button><button id="clr">Tout effacer</button><button id="frz">❄ Tout figer</button></div>
+<label><input type="checkbox" id="mrg" checked> Fusion des corps en cas de choc</label>
+<h2>Affichage</h2>
+<label><input type="checkbox" id="sf" checked><span class="sw" style="background:#7c3aed"></span>Champ</label>
+<label><input type="checkbox" id="sF"><span class="sw" style="background:#e11d48"></span>Forces</label>
+<label><input type="checkbox" id="sv"><span class="sw" style="background:#16a34a"></span>Vitesses</label>
+<label id="ll"><input type="checkbox" id="sl"><span class="sw" style="background:#7c3aed;height:1px"></span>Lignes de champ</label>
+<label><input type="checkbox" id="sp" checked><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M9 0V18M0 9H18"/></svg>Capteur</label>
+<label>Densité des flèches<input type="range" id="dens" min="1" max="5" value="3"></label>
+<div class="row"><button id="ctr">⌖ Recentrer sur les corps</button></div><p class="note">Molette : zoom. Clic sur le fond : ajouter. Glisser le fond : déplacer la vue. Clic sur un corps : le modifier.</p>
+<p class="note">Survoler le capteur ou un corps pour lire ses valeurs.</p>
+</aside></main>
+<div id="tsl"><label for="spd">Vitesse de la simulation</label><input type="range" id="spd" min="2" max="8" step=".1" value="6.4"><input type="range" id="spe" min="0.05" max="2" step=".05" value="1" aria-label="Vitesse de la simulation"><span class="note" id="spl"></span></div>
+<script>
+const $=i=>document.getElementById(i),EPS=.002,MI=1,G=6.674e-11,GL=1e9,K=8.99e9;
+let mode='g',tool='p',run=false,sel=null,drag=null,W=0,H=0,last=0,S=40,OX=0,OY=0,WH=15,ORG={g:{x:0,y:0},e:{x:0,y:0}},views={g:{S:2,OX:0,OY:0},e:{S:40,OX:0,OY:0}},frz={g:false,e:false};
+const st={g:[],e:[]},snaps={g:[],e:[]},probe={g:{x:3,y:3},e:{x:3,y:3}},pi={g:0,e:0};
+const cv=$('c'),ctx=cv.getContext('2d');
+const B=(dx,dy,v,f,vx=0,vy=0,R,n)=>({x:W/S/2+dx,y:H/S/2+dy,v,f:f===2,vx,vy,R,n,o:{v,n,R}});
+const SUN=()=>B(0,0,1.989e30,0,0,0,6.957e8,'Soleil'),EARTH=()=>B(0,0,5.972e24,0,0,0,6.371e6,'Terre');
+const bar=a=>{let px=0,py=0;for(let i=1;i<a.length;i++){px+=a[i].v*a[i].vx;py+=a[i].v*a[i].vy}a[0].vx=-px/a[0].v;a[0].vy=-py/a[0].v;return a};
+const PL=(n,m,a,v,R,t)=>B(a*Math.cos(t),a*Math.sin(t),m,0,-v*1e3*Math.sin(t),v*1e3*Math.cos(t),R,n);
+const MER=()=>PL('Mercure',3.301e23,57.9,47.4,2.44e6,.5),VEN=()=>PL('Vénus',4.867e24,108.2,35.0,6.05e6,2),TER=()=>PL('Terre',5.972e24,149.6,29.78,6.371e6,0),MAR=()=>PL('Mars',6.417e23,227.9,24.07,3.39e6,3.6);
+const P={g:[["Le Soleil seul",()=>[SUN()],.5],["La Terre seule",()=>[EARTH()],15],["Terre et Lune",()=>bar([EARTH(),B(.3844,0,7.342e22,0,0,1022,1.737e6,'Lune')]),850,5.5],["Soleil et Terre",()=>bar([SUN(),TER()]),2.2,6.8],["Système solaire interne",()=>bar([SUN(),MER(),VEN(),TER(),MAR()]),1.4,6.6],["Système solaire complet",()=>bar([SUN(),MER(),VEN(),TER(),MAR(),PL('Jupiter',1.898e27,778.5,13.07,6.99e7,1.2),PL('Saturne',5.683e26,1432,9.68,5.82e7,4.5),PL('Uranus',8.681e25,2867,6.8,2.54e7,5.6),PL('Neptune',1.024e26,4515,5.43,2.46e7,2.8)]),.075,7.3]],
+e:[["Une charge positive",()=>[B(0,0,5,1)]],["Une charge négative",()=>[B(0,0,-5,1)]],["Deux charges positives",()=>[B(-5,0,5,1),B(5,0,5,1)]],["Deux charges négatives",()=>[B(-5,0,-5,1),B(5,0,-5,1)]],["Deux charges opposées égales",()=>[B(-5,0,5,1),B(5,0,-5,1)]],["Deux charges opposées inégales",()=>[B(-5,0,8,1),B(5,0,-3,1)]],["Deux charges libres (+ et −)",()=>[B(-4,0,5,0,0,1.25),B(4,0,-5,0,0,-1.25)]],["Condensateur plan",()=>{const a=[];for(let i=-5;i<=5;i++)a.push(B(i,-3,2,2),B(i,3,-2,2));return a}]]};
+P.e=[["Une charge positive",()=>[B(0,0,10)],15],["Une charge négative",()=>[B(0,0,-10)],15],["Deux charges positives",()=>[B(-10,0,10),B(10,0,10)],15],["Deux charges négatives",()=>[B(-10,0,-10),B(10,0,-10)],15],["Deux charges opposées égales",()=>[B(-10,0,10),B(10,0,-10)],15],["Deux charges opposées inégales",()=>[B(-10,0,16),B(10,0,-6)],15],["Deux charges libres (+ et −)",()=>[B(-5,0,10,0,0,.067),B(5,0,-10,0,0,-.067)],15],["Condensateur plan",()=>{const a=[];for(let i=-5;i<=5;i++)a.push(B(i*2,-6,5,2),B(i*2,6,-5,2));return a},15]];
+const bodies=()=>st[mode];
+const snap=()=>{snaps[mode]=JSON.parse(JSON.stringify(st[mode]))};
+const rad=b=>mode=='g'?(b.R||Math.cbrt(.75*b.v/(Math.PI*5500)))/GL:.8+.1*Math.sqrt(Math.abs(b.v));
+const dr=b=>!b.v?6:mode=='g'?Math.max(rad(b)*S,Math.max(2,(2+1.2*Math.log10(Math.max(b.v,1e20)/1e20))*Math.pow(S/(P[mode][pi[mode]][2]||40),.4))):Math.max(rad(b)*S,2);
+function load(i){S=P[mode][i][2]||40;OX=OY=0;views[mode]={S,OX:0,OY:0};ORG[mode]={x:W/S/2,y:H/S/2};probe[mode]={x:ORG[mode].x+90/S,y:ORG[mode].y-90/S};$('spd').value=P[mode][i][3]||6.4;pi[mode]=i;st[mode]=P[mode][i][1]();frz[mode]=st[mode].length>0&&st[mode].every(b=>b.f);sel=null;run=false;snap();ui()}
+const LL=()=>mode=='g'?GL:.01;
+function fieldAt(x,y,skip){const L=LL(),e2=mode=='g'?1e10:EPS*EPS;let ex=0,ey=0;for(const b of st[mode]){if(b===skip)continue;const dx=(x-b.x)*L,dy=(y-b.y)*L,r2=dx*dx+dy*dy+e2,k=(mode=='g'?-G*b.v:K*1e-9*b.v)/(r2*Math.sqrt(r2));ex+=k*dx;ey+=k*dy}return[ex,ey]}
+function acc(b){const[ex,ey]=fieldAt(b.x,b.y,b),k=mode=='g'?1:b.v*1e-9/(b.mi||1e-3);return[ex*k,ey*k]}
+const tol=(p,q)=>(mode=='e'||S>=1||(p.o&&p.o.u)||(q.o&&q.o.u))?(dr(p)+dr(q))/S:rad(p)+rad(q);
+function adv(ds){let rem=ds,it=0;while(rem>1e-3&&it++<4000){let h=Math.min(rem,3000);const a=bodies();for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];if(p.f&&q.f)continue;const d=Math.hypot(p.x-q.x,p.y-q.y)*GL,vr=Math.hypot(p.vx-q.vx,p.vy-q.vy)+1e-6;const D=Math.max(d,tol(p,q)*GL);h=Math.min(h,.2*D/vr,.03*Math.sqrt(D*D*D/(G*(p.v+q.v))))}h=Math.max(h,1);step(h);if($('mrg').checked)merge();rem-=h}}
+const ms=b=>mode=='g'?b.v:(b.mi||1e-3);
+function merge(){const a=bodies();let again=true;while(again){again=false;outer:for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];if(p.f&&q.f)continue;if(Math.hypot(p.x-q.x,p.y-q.y)<.9*tol(p,q)){let mp=ms(p),mq=ms(q);if(!(mp+mq))mp=mq=1;const M=mp+mq,n={f:p.f||q.f,v:p.v+q.v,mi:(p.mi||1e-3)+(q.mi||1e-3),o:{u:((p.o&&p.o.u)||(q.o&&q.o.u))?1:0}};
+if(n.f){const s=p.f?p:q;n.x=s.x;n.y=s.y;n.vx=n.vy=0}else{n.x=(p.x*mp+q.x*mq)/M;n.y=(p.y*mp+q.y*mq)/M;n.vx=(p.vx*mp+q.vx*mq)/M;n.vy=(p.vy*mp+q.vy*mq)/M}
+a[i]=n;a.splice(j,1);if(sel===p||sel===q){sel=n;selUi()}again=true;break outer}}}}
+function step(h){const fr=bodies().filter(b=>!b.f);
+fr.forEach(b=>b.a=acc(b));
+fr.forEach(b=>{b.x+=(b.vx*h+.5*b.a[0]*h*h)/LL();b.y+=(b.vy*h+.5*b.a[1]*h*h)/LL()});
+fr.forEach(b=>{const n=acc(b);b.vx+=.5*(b.a[0]+n[0])*h;b.vy+=.5*(b.a[1]+n[1])*h;})}
+function resize(){const r=$('wrap').getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;WH=H/40;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+function arrow(x1,y1,x2,y2,col,w){const a=Math.atan2(y2-y1,x2-x1),l=Math.hypot(x2-x1,y2-y1);if(l<1)return;const h=Math.min(l*.6,4+w*2.2);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*h*.7,y2-Math.sin(a)*h*.7);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-h*Math.cos(a-.4),y2-h*Math.sin(a-.4));ctx.lineTo(x2-h*Math.cos(a+.4),y2-h*Math.sin(a+.4));ctx.fill()}
+const cmp=(m,k)=>{const l=Math.log10(Math.max(m,1e-30)),a=mode=='g'?(k?14:-8):(k?-7:1),s=mode=='g'?(k?10:6):(k?5:4);return Math.min(1,Math.max(0,(l-a)/s))};
+function lines(){const bs=bodies(),pos=bs.filter(b=>b.v>0),src=pos.length?pos:bs.filter(b=>b.v<0),dir=mode=='g'?-1:pos.length?1:-1;
+ctx.strokeStyle='rgba(124,58,237,.6)';ctx.lineWidth=.6;
+for(const b of src){const n=mode=='g'?Math.max(6,Math.round(16*b.v/Math.max(...bs.map(c=>c.v)))):Math.min(24,Math.max(6,Math.round(Math.abs(b.v)*2+4)));
+for(let i=0;i<n;i++){const a=6.2832*i/n,r=Math.max(rad(b)+.02,5/S);let x=b.x+r*Math.cos(a),y=b.y+r*Math.sin(a);ctx.beginPath();ctx.moveTo(x*S,y*S);
+for(let k=0;k<450;k++){const[ex,ey]=fieldAt(x,y),m=Math.hypot(ex,ey);if(m<(mode=='g'?1e-25:1e-9))break;x+=dir*ex/m*5/S;y+=dir*ey/m*5/S;ctx.lineTo(x*S,y*S);
+if(x*S+OX<-S||y*S+OY<-S||x*S+OX>W+S||y*S+OY>H+S)break;if(bs.some(c=>(c!==b||k>6)&&Math.hypot(c.x-x,c.y-y)<dr(c)/S))break}ctx.stroke()}}}
+const f2=v=>{v=Math.abs(v)<1e-10?0:v;const a=Math.abs(v);return(a>=.01&&a<1e4||a==0?v.toFixed(2):v.toExponential(2)).replace('.',',').replace(/e([+-]?)(\d+)/,(m,s,d)=>'×10<sup>'+(s=='-'?'−':'')+(+d)+'</sup>')};
+const lab=()=>mode=='g'?f2(sel.v)+' kg'+(sel.v>=1e29?' ≈ '+f2(sel.v/1.989e30)+' M☉':''):sel.v+' nC';
+const mix=(a,b,t)=>'rgb('+a.map((c,i)=>Math.round(c+(b[i]-c)*Math.max(0,Math.min(1,t))))+')';
+function color(v){const g=mode=='g',a=Math.abs(v),x=g?Math.log10(Math.max(a,1e20)):a,lo=g?20:0,mid=g?Math.log10(1.989e30):10,hi=g?33:50,neg=!g&&v<0,c0=[209,213,219],c1=neg?[34,211,238]:[250,204,21],c2=neg?[23,37,130]:[138,3,3];return x<=mid?mix(c0,c1,(x-lo)/(mid-lo)):mix(c1,c2,(x-mid)/(hi-mid))}
+function draw(){const cs=getComputedStyle(document.documentElement);ctx.fillStyle=cs.getPropertyValue('--cv');ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(OX,OY);
+if($('snap').checked&&S>=8&&mode=='e'){ctx.fillStyle=cs.getPropertyValue('--line');for(let i=Math.floor(-OX/S);i<(W-OX)/S;i++)for(let j=Math.floor(-OY/S);j<(H-OY)/S;j++)ctx.fillRect((i+ORG.e.x%1)*S-1,(j+ORG.e.y%1)*S-1,2,2)}
+const bs=bodies(),show=i=>$(i).checked;
+if(show('sl'))lines();
+if(show('sf')){const sp=[0,90,70,55,45,35][+$('dens').value];for(let sx=sp/2;sx<W;sx+=sp)for(let sy=sp/2;sy<H;sy+=sp){const px=sx-OX,py=sy-OY;if(bs.some(b=>Math.hypot(b.x*S-px,b.y*S-py)<dr(b)+5))continue;
+const[ex,ey]=fieldAt(px/S,py/S),m=Math.hypot(ex,ey);if(m<1e-12)continue;const t=cmp(m),l=sp*.85*Math.max(t,.15);
+arrow(px,py,px+ex/m*l,py+ey/m*l,`rgba(124,58,237,${.3+.7*t})`,1.2)}}
+for(const b of bs){const x=b.x*S,y=b.y*S,r=rad(b)*S;
+if(show('sF')){const[ex,ey]=fieldAt(b.x,b.y,b),fx=ex*b.v,fy=ey*b.v,m=Math.hypot(fx,fy);if(m>1e-9){const l=100*cmp(m,1);arrow(x,y,x+fx/m*l,y+fy/m*l,'#e11d48',3)}}
+if(show('sv')&&!b.f){const m=Math.hypot(b.vx,b.vy);if(m>(mode=='g'?1:1e-4)){const l=mode=='g'?120*Math.max(.1,Math.min(1,(Math.log10(m)-2.5)/2.5)):120*Math.max(.1,Math.min(1,(Math.log10(m)+3)/3));arrow(x,y,x+b.vx/m*l,y+b.vy/m*l,'#16a34a',3)}}}
+for(const b of bs){const x=b.x*S,y=b.y*S,r=dr(b);ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fillStyle=color(b.v);ctx.fill();
+ctx.lineWidth=b.f?3:1;ctx.strokeStyle=cs.getPropertyValue('--ink');ctx.stroke();
+ctx.fillStyle=mode=='e'&&Math.abs(b.v)>20?'#fff':'#111';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';if(mode=='e'){if(r>=9)ctx.fillText((b.v>0?'+':b.v<0?'−':'')+Math.abs(b.v),x,y)}else if(b.n){ctx.fillStyle=cs.getPropertyValue('--ink');ctx.fillText(b.n,x,y-r-9)}
+if(b===sel){ctx.setLineDash([4,3]);ctx.lineWidth=2;ctx.strokeStyle='#4f46e5';ctx.beginPath();ctx.arc(x,y,r+5,0,6.2832);ctx.stroke();ctx.setLineDash([])}}
+const p=probe[mode],pr=$('sp').checked;if(pr){const[ex,ey]=fieldAt(p.x,p.y),m=Math.hypot(ex,ey),x=p.x*S,y=p.y*S;
+if(m>1e-12){const sp=[0,90,70,55,45,35][+$('dens').value],l=sp*.85*Math.max(cmp(m),.15);arrow(x,y,x+ex/m*l,y+ey/m*l,'#7c3aed',3)}
+
+ctx.lineWidth=1.5;ctx.strokeStyle=cs.getPropertyValue('--ink');ctx.beginPath();ctx.arc(x,y,9,0,6.2832);ctx.moveTo(x-15,y);ctx.lineTo(x+15,y);ctx.moveTo(x,y-15);ctx.lineTo(x,y+15);ctx.stroke();}
+ctx.restore();ctx.fillStyle=cs.getPropertyValue('--mut');ctx.font='12px system-ui';ctx.textAlign='left';ctx.fillText(mode=='g'?'Valeurs réelles : G = 6,674×10⁻¹¹ N·m²/kg² · rayons des astres non à l’échelle':'Valeurs réelles : k = 8,99×10⁹ N·m²/C² · charges en nC, distances en cm · masse des corps chargés : 1 g',10,H-10);ctx.fillRect(W-120,H-24,100,2);ctx.textAlign='right';ctx.fillText((+(100/S).toPrecision(2))+(mode=='g'?' Gm (1 Gm = 10⁹ m)':' cm'),W-20,H-30)}
+function upd(){const af=frz[mode],p=$('play');$('frz').classList.toggle('on',af);const ft=af?'❄ Corps figés (cliquer pour libérer)':'❄ Tout figer';if($('frz').textContent!==ft)$('frz').textContent=ft;p.classList.toggle('run',run);p.classList.toggle('stop',!run);const t=run?'⏸ Pause (en cours)':'▶ Démarrer (en pause)';if(p.textContent!==t)p.textContent=t;if(mode=='g'){const s=Math.pow(10,+$('spd').value),q=x=>+x.toPrecision(2),tx='1 s à l’écran = '+(s<172800?q(s/3600)+' h':s<6.3e7?q(s/86400)+' jours':q(s/3.156e7)+' ans');if($('spl').textContent!==tx)$('spl').textContent=tx}else{const tx='1 s à l’écran = '+(+$('spe').value).toFixed(2).replace('.',',')+' s';if($('spl').textContent!==tx)$('spl').textContent=tx}}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(run){const g=mode=='g',ds=g?dt*Math.pow(10,+$('spd').value):dt*+$('spe').value;if(g)adv(ds);else for(let i=0;i<10;i++){step(ds/10);if($('mrg').checked)merge()}}draw();upd();tip();requestAnimationFrame(loop)}
+let hover=null;
+function tip(){const t=$('tip');let h='';if(hover&&!(drag&&drag.pan)){const x=(hover.x-OX)/S,y=(hover.y-OY)/S,p=probe[mode],g=mode=='g',pos=o=>`Position : (${f2(o.x-ORG[mode].x)} ; ${f2(ORG[mode].y-o.y)}) ${g?'Gm':'cm'}`,vec=(s,ex,ey,u,c)=>`<span style="color:${c}"><b>${s} = ${f2(Math.hypot(ex,ey))} ${u}</b><br>${s}<sub>x</sub> = ${f2(ex)} ; ${s}<sub>y</sub> = ${f2(-ey)} ${u}</span>`;
+if($('sp').checked&&Math.hypot(p.x-x,p.y-y)<12/S){const[ex,ey]=fieldAt(p.x,p.y);h='<b>Capteur</b><br>'+pos(p)+'<br>'+vec(g?'g':'E',ex,ey,g?'N/kg':'N/C','#7c3aed')}else{const b=[...bodies()].reverse().find(b=>Math.hypot(b.x-x,b.y-y)<dr(b)/S+4/S);if(b){h='<b>'+(g?(b.n||'Corps')+' : m = '+f2(b.v)+' kg':'Charge : q = '+(b.v>0?'+':'')+b.v+' nC')+'</b><br>'+pos(b);if($('sF').checked){const[ex,ey]=fieldAt(b.x,b.y,b),k=g?b.v:b.v*1e-9;h+='<br>'+vec('F',ex*k,ey*k,'N','#e11d48')}if(!b.f&&Math.hypot(b.vx,b.vy)>0){const c=g?.001:100;h+='<br>'+vec('v',b.vx*c,b.vy*c,g?'km/s':'cm/s','#16a34a')}}}}
+if(!h){t.style.display='none';return}t.innerHTML=h;t.style.display='block';const w=t.offsetWidth,q=t.offsetHeight;t.style.left=Math.max(0,hover.x+14+w>W?hover.x-14-w:hover.x+14)+'px';t.style.top=Math.max(0,hover.y+14+q>H?hover.y-14-q:hover.y+14)+'px'}
+const hov=e=>{const r=cv.getBoundingClientRect();hover={x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointerdown',hov);cv.addEventListener('pointermove',hov);cv.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse')hover=null});
+new ResizeObserver(resize).observe($('wrap'));
+function ui(){const g=mode=='g';$('bg').classList.toggle('on',g);$('be').classList.toggle('on',!g);
+$('pre').innerHTML=P[mode].map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');$('pre').value=pi[mode];
+$('tp').textContent=g?'＋ Masse':'＋ Charge +';$('tn').style.display=g?'none':'';if(g&&tool=='n')tool='p';
+$('ll').style.display='';$('ls').style.display=g?'none':'';$('spd').style.display=g?'':'none';$('spe').style.display=g?'none':'';
+['tp','tn'].forEach(i=>$(i).classList.toggle('on',i=='t'+tool));$('play').textContent=run?'⏸ Pause':'▶ Démarrer';selUi()}
+function selUi(){$('sel').style.display=sel?'block':'none';if(!sel)return;const g=mode=='g',v=$('val');v.min=g?19.7:-50;v.max=g?33:50;v.step=g?.01:1;v.value=g?(sel.v?Math.log10(sel.v):19.7):sel.v;$('selt').textContent=(g?'Masse sélectionnée':'Charge sélectionnée')+' : ';$('vl').innerHTML=lab();$('fix').checked=sel.f}
+const sn=(v,a)=>$('snap').checked&&mode=='e'?Math.round(v-ORG.e[a])+ORG.e[a]:v;
+function sw(m){views[mode]={S,OX,OY};mode=m;({S,OX,OY}=views[m]);sel=null;run=false;ui()}
+function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left-OX)/S,(e.clientY-r.top-OY)/S]}
+cv.onpointerdown=e=>{const[x,y]=pos(e),p=probe[mode];cv.setPointerCapture(e.pointerId);
+if(e.button||e.shiftKey){drag={pan:1,sx:e.clientX,sy:e.clientY,ox:OX,oy:OY};return}
+if($('sp').checked&&Math.hypot(p.x-x,p.y-y)<12/S){drag=p;return}
+const b=[...bodies()].reverse().find(b=>Math.hypot(b.x-x,b.y-y)<dr(b)/S+4/S);
+if(b){sel=b;drag=b;selUi();return}
+drag={pan:1,add:[x,y],sx:e.clientX,sy:e.clientY,ox:OX,oy:OY}};
+function addBody(x,y){const at=bodies().reduce((a,b)=>{const d=(b.x-x)**2+(b.y-y)**2+1e-12,k=Math.abs(b.v)/d;return k>a.k?{k,v:Math.abs(b.v)}:a},{k:0,v:0}).v,q=mode=='g'?(at||5.972e24):(tool=='n'?-1:1)*(at||10),nb={x:sn(x,'x'),y:sn(y,'y'),v:q,o:{v:q,u:1},f:frz[mode],vx:0,vy:0};bodies().push(nb);sel=nb;snap();selUi()};
+cv.onpointermove=e=>{if(!drag)return;if(drag.pan){if(drag.add&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;drag.add=null;OX=drag.ox+e.clientX-drag.sx;OY=drag.oy+e.clientY-drag.sy;return}const[x,y]=pos(e);const isb=drag!==probe[mode];drag.x=sn(x,'x');drag.y=sn(y,'y');if(isb){drag.vx=0;drag.vy=0}};
+cv.onpointercancel=()=>{drag=null};
+cv.onpointerup=()=>{if(drag&&drag.add)addBody(...drag.add);if(drag&&!drag.pan&&drag!==probe[mode])snap();drag=null};
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,ns=Math.min(mode=='g'?1e5:200,Math.max(mode=='g'?.02:.3,S*Math.exp(-e.deltaY*.0015)));OX=mx-(mx-OX)*ns/S;OY=my-(my-OY)*ns/S;S=ns};
+$('ctr').onclick=()=>{const a=bodies();let cx=ORG[mode].x,cy=ORG[mode].y;if(a.length){const X=a.map(b=>b.x),Y=a.map(b=>b.y),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);cx=(x0+x1)/2;cy=(y0+y1)/2;S=Math.min(P[mode][pi[mode]][2]||40,.8*W/(x1-x0||1e-9),.8*H/(y1-y0||1e-9))}OX=W/2-cx*S;OY=H/2-cy*S};
+$('bg').onclick=()=>sw('g');$('be').onclick=()=>sw('e');
+$('pre').onchange=e=>load(+e.target.value);
+$('tp').onclick=()=>{tool='p';ui()};$('tn').onclick=()=>{tool='n';ui()};$('des').onclick=()=>{sel=null;selUi()};addEventListener('keydown',e=>{if(e.key=='Escape')$('des').click()});
+$('play').onclick=()=>{run=!run;ui()};$('rst').onclick=()=>load(pi[mode]);
+$('clr').onclick=()=>{st[mode]=[];sel=null;run=false;snap();ui()};
+$('frz').onclick=()=>{frz[mode]=!frz[mode];bodies().forEach(b=>{b.f=frz[mode];if(b.f)b.vx=b.vy=0});snap();selUi()};
+$('val').oninput=e=>{sel.v=mode=='g'?(+e.target.value<20?0:Math.pow(10,+e.target.value)):+e.target.value;$('vl').innerHTML=lab();if(mode=='g'){delete sel.n;delete sel.R}if(sel.o&&sel.o.u)sel.o.v=sel.v;snap()};
+$('fix').onchange=e=>{sel.f=e.target.checked;if(sel.f){sel.vx=sel.vy=0}frz[mode]=bodies().every(b=>b.f);snap()};
+$('del').onclick=()=>{st[mode]=bodies().filter(b=>b!==sel);sel=null;snap();selUi()};
+addEventListener('keydown',e=>{if((e.key=='Delete'||e.key=='Backspace')&&sel&&!/INPUT|SELECT/.test(document.activeElement.tagName))$('del').click()});
+addEventListener('resize',resize);
+resize();mode='e';load(0);mode='g';load(0);
+requestAnimationFrame(loop);
+</script></body></html>
