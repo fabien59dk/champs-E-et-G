@@ -82,8 +82,8 @@ function lines(){const bs=bodies(),pos=bs.filter(b=>b.v>0),src=pos.length?pos:bs
 ctx.strokeStyle='rgba(124,58,237,.6)';ctx.lineWidth=.6;
 for(const b of src){const n=mode=='g'?Math.max(6,Math.round(16*b.v/Math.max(...bs.map(c=>c.v)))):Math.min(24,Math.max(6,Math.round(Math.abs(b.v)*2+4)));
 for(let i=0;i<n;i++){const a=6.2832*i/n,r=Math.max(rad(b)+.02,5/S);let x=b.x+r*Math.cos(a),y=b.y+r*Math.sin(a);ctx.beginPath();ctx.moveTo(x*S,y*S);
-for(let k=0;k<450;k++){const[ex,ey]=fieldAt(x,y),m=Math.hypot(ex,ey);if(m<(mode=='g'?1e-25:1e-9))break;x+=dir*ex/m*5/S;y+=dir*ey/m*5/S;ctx.lineTo(x*S,y*S);
-if(x*S+OX<-S||y*S+OY<-S||x*S+OX>W+S||y*S+OY>H+S)break;if(bs.some(c=>(c!==b||k>6)&&Math.hypot(c.x-x,c.y-y)<dr(c)/S))break}ctx.stroke()}}}
+for(let k=0;k<1500;k++){const[ex,ey]=fieldAt(x,y),m=Math.hypot(ex,ey);let dm=1e9;for(const c of bs){const d=Math.hypot(c.x-x,c.y-y);if(d<dm)dm=d}const sp=Math.min(60,Math.max(5,dm*S*.1))/S;if(m<(mode=='g'?1e-25:1e-9))break;x+=dir*ex/m*sp;y+=dir*ey/m*sp;ctx.lineTo(x*S,y*S);
+if(x*S+OX<-1.5*W||y*S+OY<-1.5*H||x*S+OX>2.5*W||y*S+OY>2.5*H)break;if(bs.some(c=>(c!==b||k>6)&&Math.hypot(c.x-x,c.y-y)<dr(c)/S))break}ctx.stroke()}}}
 const f2=v=>{v=Math.abs(v)<1e-10?0:v;const a=Math.abs(v);return(a>=.01&&a<1e4||a==0?v.toFixed(2):v.toExponential(2)).replace('.',',').replace(/e([+-]?)(\d+)/,(m,s,d)=>'×10<sup>'+(s=='-'?'−':'')+(+d)+'</sup>')};
 const lab=()=>mode=='g'?f2(sel.v)+' kg'+(sel.v>=1e29?' ≈ '+f2(sel.v/1.989e30)+' M☉':''):sel.v+' nC';
 const mix=(a,b,t)=>'rgb('+a.map((c,i)=>Math.round(c+(b[i]-c)*Math.max(0,Math.min(1,t))))+')';
